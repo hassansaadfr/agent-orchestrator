@@ -81,7 +81,8 @@ export type DeliveryState = "queued" | "held" | "sending" | "accepted" | "uncert
  */
 export type ChatSteerOutcome =
 	| { status: "accepted" }
-	| { status: "not-accepted"; reason: string };
+	/** sendInstead: nothing was delivered because the turn had ended, so the composer sends the text as a new message. */
+	| { status: "not-accepted"; reason: string; sendInstead?: boolean };
 
 /** Durable inline-edit acceptance; uncertainty remains a rejected promise. */
 export type ChatEditOutcome = ChatSteerOutcome;

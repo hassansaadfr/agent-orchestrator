@@ -2458,7 +2458,8 @@ export function useConversationCommands(
 		 * hiding the control entirely, since the harness will never accept one.
 		 */
 		steerRefusal: steerRefusedOn && steerRefusedOn.arrivedOn === activeTurnId &&
-			(steerRefusedOn.arrivedOn === undefined || steerRefusedOn.arrivedOn === steerRefusedOn.sentOn)
+			(steerRefusedOn.arrivedOn === undefined || steerRefusedOn.arrivedOn === steerRefusedOn.sentOn) &&
+			!SENT_INSTEAD_STEER_CODES.has(apiErrorCode(steer.error) ?? "")
 			? steerRefusal(steer.error)
 			: undefined,
 		/**
@@ -2534,12 +2535,16 @@ const DEFINITIVE_STEER_NON_ACCEPTANCE_CODES = new Set([
 	"CHAT_OPEN_ELSEWHERE",
 ]);
 
+/** A steer refused because no turn was in flight: the composer sends its text as a new message. */
+const SENT_INSTEAD_STEER_CODES = new Set(["CHAT_NO_ACTIVE_TURN"]);
+
 function steerNonAcceptance(error: unknown): ChatSteerOutcome | undefined {
 	const code = apiErrorCode(error);
 	if (!code || !DEFINITIVE_STEER_NON_ACCEPTANCE_CODES.has(code)) return undefined;
 	return {
 		status: "not-accepted",
 		reason: steerRefusal(error) ?? apiErrorMessage(error),
+		...(SENT_INSTEAD_STEER_CODES.has(code) ? { sendInstead: true } : {}),
 	};
 }
 

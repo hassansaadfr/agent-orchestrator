@@ -1609,11 +1609,10 @@ describe("steering refusals", () => {
 		return result;
 	}
 
-	it("tells the user to send it as a message when nothing is in flight", async () => {
+	it("says nothing when nothing is in flight, since the composer sends it as a message", async () => {
 		const result = await steerFailingWith("CHAT_NO_ACTIVE_TURN");
-		await waitFor(() =>
-			expect(result.current.steerRefusal).toMatch(/Send it as a message instead/),
-		);
+		await waitFor(() => expect(result.current.steerPending).toBe(false));
+		expect(result.current.steerRefusal).toBeUndefined();
 	});
 
 	it("returns a typed non-acceptance for a steer the daemon definitively refused", async () => {
@@ -1633,6 +1632,7 @@ describe("steering refusals", () => {
 		expect(outcome).toEqual({
 			status: "not-accepted",
 			reason: "The turn finished before this landed. Send it as a message instead.",
+			sendInstead: true,
 		});
 	});
 
@@ -2941,12 +2941,12 @@ describe("Stop", () => {
 
 	it("does not bring back a refusal from before a turn once that turn ends", async () => {
 		apiErrorCodeMock.mockImplementation((error: { code?: string } | undefined) => error?.code);
-		postMock.mockResolvedValue({ data: undefined, error: { code: "CHAT_NO_ACTIVE_TURN" } });
+		postMock.mockResolvedValue({ data: undefined, error: { code: "CHAT_INTERFACE_TRANSITION" } });
 		const { result, rerender } = renderStop({ turnId: undefined });
 		await act(async () => {
 			await result.current.steer("go left").catch(() => {});
 		});
-		await waitFor(() => expect(result.current.steerRefusal).toMatch(/Send it as a message instead/));
+		await waitFor(() => expect(result.current.steerRefusal).toMatch(/switching interfaces/));
 
 		rerender({ turnId: "turn-2" });
 		expect(result.current.steerRefusal).toBeUndefined();
@@ -2982,10 +2982,10 @@ describe("Stop", () => {
 		expect(result.current.steerPending).toBe(true);
 
 		await act(async () => {
-			response.resolve({ data: undefined, error: { code: "CHAT_NO_ACTIVE_TURN" } });
+			response.resolve({ data: undefined, error: { code: "CHAT_INTERFACE_TRANSITION" } });
 			await steered;
 		});
-		await waitFor(() => expect(result.current.steerRefusal).toMatch(/Send it as a message instead/));
+		await waitFor(() => expect(result.current.steerRefusal).toMatch(/switching interfaces/));
 	});
 });
 

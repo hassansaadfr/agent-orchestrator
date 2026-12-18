@@ -2726,7 +2726,7 @@ export const ChatComposer = memo(function ChatComposer({
 						: await onSteer(message);
 					if (outcome?.status === "not-accepted") {
 						holdCanvasComments(sentCanvasIds, false);
-						setSteerOutcomeNotice(outcome.reason);
+						if (!outcome.sendInstead || textRef.current !== currentText || !holdOwnDraft()) setSteerOutcomeNotice(outcome.reason);
 						return;
 					}
 				} else if (savingQueuedEdit) {
@@ -2890,7 +2890,16 @@ export const ChatComposer = memo(function ChatComposer({
 					if (cleared.ok) {
 						setTextDraftPersistenceError(null);
 						setDeliveryRecoveryNotice(null);
-						setSteerOutcomeNotice(outcome.reason);
+						const restored = cleared.draft.composer.text;
+						const holdsRestoredSteer = Boolean(outcome.sendInstead && !cleared.draft.composer.delivery && (delivery.draft ? delivery.draft.text === restored && !textRef.current : textRef.current === restored));
+						if (holdsRestoredSteer && delivery.draft) {
+							textRef.current = restored;
+							hasTextRef.current = restored.trim().length > 0;
+							setHasText(hasTextRef.current);
+							editor.current?.setText(restored, undefined, delivery.mentions ?? []);
+							if (draftScopeKey) writeDraftMentions(draftScopeKey, delivery.mentions ?? []);
+						}
+						if (!holdsRestoredSteer || !holdOwnDraft()) setSteerOutcomeNotice(outcome.reason);
 					} else {
 						setTextDraftPersistenceError(
 							"chat.draft.clearRefusedSteerFailed",

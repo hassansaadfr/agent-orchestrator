@@ -2193,6 +2193,39 @@ describe("steering", () => {
 		expect(onSend).not.toHaveBeenCalled();
 	});
 
+	it("sends a steer that missed its turn as a new message, keeping the draft until it is accepted", async () => {
+		const sessionId = "steer-turn-ended";
+		let accept: () => void = () => {};
+		const onSend = vi.fn(() => new Promise<void>((resolve) => { accept = resolve; }));
+		const onSteer = vi.fn().mockResolvedValue({ status: "not-accepted", reason: "chat.draft.steerTurnEnded", sendInstead: true });
+		render(<ChatComposer onSend={onSend} onSteer={onSteer} canSteer willQueue draftSessionId={sessionId} />);
+		const field = screen.getByLabelText("Message the agent");
+		await typeInComposer(field, "keep going with the tests");
+		fireEvent.keyDown(field, { key: "Enter", ctrlKey: true });
+
+		await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
+		expect(onSend).toHaveBeenCalledWith("keep going with the tests", undefined, expect.any(String));
+		expect(onSteer).toHaveBeenCalledTimes(1);
+		expect(readChatSessionDraft(sessionId).composer.delivery?.kind).toBe("send");
+		expect(screen.queryByText(/turn ended/i)).not.toBeInTheDocument();
+		await act(async () => accept());
+		await waitFor(() => expect(readChatSessionDraft(sessionId).composer.delivery).toBeUndefined());
+		expect(readChatSessionDraft(sessionId).composer.text).toBe("");
+		expect(onSteer).toHaveBeenCalledTimes(1);
+	});
+
+	it("sends a steer that missed its turn as a new message without a saved draft", async () => {
+		const onSend = vi.fn();
+		const onSteer = vi.fn().mockResolvedValue({ status: "not-accepted", reason: "chat.draft.steerTurnEnded", sendInstead: true });
+		render(<ChatComposer onSend={onSend} onSteer={onSteer} canSteer willQueue />);
+		const field = screen.getByLabelText("Message the agent") as HTMLElement;
+		await typeInComposer(field, "do not lose this");
+		await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
+
+		await waitFor(() => expect(onSend).toHaveBeenCalledWith("do not lose this"));
+		expect(onSteer).toHaveBeenCalledTimes(1);
+	});
+
 	it("durably unlocks a typed refused steer without offering delivery retry after remount", async () => {
 		const sessionId = "steer-definitive-refusal";
 		const onSteer = vi.fn().mockResolvedValue({
