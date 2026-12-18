@@ -74,6 +74,7 @@ type APIDeps struct {
 	SessionSteps       controllers.SessionStepsReader
 	LatestMessages     controllers.SessionLatestMessageReader // chat rows' latest transcript line; optional
 	SessionReads       controllers.SessionReadStateStore      // reply and read positions; optional
+	SessionObjectives  controllers.SessionObjectiveStore
 	PRs                prsvc.ActionManager
 	Reviews            reviewsvc.Manager
 	AutoReview         controllers.AutoReviewInspector
@@ -313,6 +314,7 @@ func newAPIWithLogger(cfg config.Config, deps APIDeps, log *slog.Logger) *API {
 			HostID:                   deps.HostID,
 			LatestMessages:           deps.LatestMessages,
 			ReadStates:               deps.SessionReads,
+			Objectives:               deps.SessionObjectives,
 		},
 		automations:   &controllers.AutomationsController{Svc: deps.Automations, Webhook: deps.Webhook},
 		desktop:       &controllers.DesktopWorkspaceController{Svc: deps.DesktopWorkspaces},

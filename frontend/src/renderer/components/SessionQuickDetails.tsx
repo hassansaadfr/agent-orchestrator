@@ -70,6 +70,7 @@ import { SubagentIcon } from "./icons";
 import { AgentAvatar } from "./AgentAvatar";
 import { MenuEntries, MenuKitContext, dropdownMenuKit, type MenuEntry } from "./menu-model";
 import { SessionContextMenuItems, useCopyToClipboard } from "./SessionContextMenuItems";
+import { SessionObjectiveSection } from "./SessionObjectiveSection";
 import { INSPECTOR_SPRING_MS } from "./SessionInspectorRail";
 import { BOARD_ARTIFACT_EXPANDED_LIMIT, BOARD_ARTIFACT_LIMIT } from "./SessionsBoardAdapters";
 import { Button } from "./ui/button";
@@ -685,6 +686,7 @@ export const SessionQuickDetailsPanel = memo(function SessionQuickDetailsPanel({
 				</>
 			) : null}
 			{botSessions ? artifactsSection : null}
+			{botSessions ? null : <SessionObjectiveSection hostId={hostId} orchestrator={orchestrator} session={session} />}
 		</div>
 	);
 });
